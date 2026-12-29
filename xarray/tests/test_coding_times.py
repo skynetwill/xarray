@@ -1771,6 +1771,31 @@ def test_encode_cf_datetime_units_change_dask(use_cftime) -> None:
         conventions.encode_cf_variable(variable).compute()
 
 
+@requires_dask
+@pytest.mark.parametrize(
+    ("units", "expected_units"),
+    [
+        ("seconds since 1970-01-01 00:00:00", "seconds since 1970-01-01"),
+        ("Seconds since 1970-1-1", "seconds since 1970-01-01"),
+        ("Day since 2000-01-01", "days since 2000-01-01"),
+        ("hours since 2000-01-01 12:00:00", "hours since 2000-01-01T12:00:00"),
+    ],
+)
+def test_encode_cf_datetime_prescribed_units_cleaned_like_eager(
+    units: str, expected_units: str
+) -> None:
+    # https://github.com/pydata/xarray/issues/9268
+    times = date_range(start="2000", freq="D", periods=3)
+    dtype = np.dtype("int64")
+    variable = Variable(["time"], times, encoding=dict(units=units, dtype=dtype))
+
+    eager = conventions.encode_cf_variable(variable)
+    lazy = conventions.encode_cf_variable(variable.chunk({"time": 1}))
+
+    assert lazy.attrs["units"] == eager.attrs["units"] == expected_units
+    np.testing.assert_array_equal(np.asarray(lazy.data), eager.data)
+
+
 def test_encode_cf_datetime_precision_loss_regression_test() -> None:
     # Regression test for
     # https://github.com/pydata/xarray/issues/9134#issuecomment-2191446463

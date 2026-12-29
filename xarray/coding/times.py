@@ -1326,6 +1326,10 @@ def _lazily_encode_cf_datetime(
             f"Got a units encoding of {units} and a dtype encoding of {dtype}."
         )
 
+    # normalize prescribed units like the eager path does, so the units written
+    # to the file do not depend on whether the data is chunked (GH9268)
+    units = _cleanup_netcdf_time_units(units)
+
     chunkmanager = get_chunked_array_type(dates)
     num = chunkmanager.map_blocks(
         _encode_cf_datetime_within_map_blocks,
