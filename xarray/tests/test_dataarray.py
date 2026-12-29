@@ -892,6 +892,13 @@ class TestDataArray:
             expected[t] = 1
             assert_array_equal(orig.values, expected)
 
+    def test_setitem_non_finite_float_into_int(self) -> None:
+        # GH4612
+        da = DataArray(np.array([0, 1], dtype="u8"))
+        with pytest.raises(ValueError, match="cannot convert non-finite float"):
+            da[0] = np.nan
+        assert_array_equal(da.values, np.array([0, 1], dtype="u8"))
+
     def test_setitem_fancy(self) -> None:
         # vectorized indexing
         da = DataArray(np.ones((3, 2)), dims=["x", "y"])

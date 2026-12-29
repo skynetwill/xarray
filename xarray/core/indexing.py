@@ -1799,6 +1799,20 @@ class NumpyIndexingAdapter(IndexingAdapter):
         return array[key]
 
     def _safe_setitem(self, array, key: tuple[Any, ...], value: Any) -> None:
+        # numpy raises for a Python float scalar but silently casts a 0-d float
+        # array (which is what Variable.__setitem__ always hands over here), so
+        # reject non-finite floats explicitly instead of writing garbage (GH4612)
+        value_dtype = getattr(value, "dtype", None)
+        if (
+            self.array.dtype.kind in "iu"
+            and value_dtype is not None
+            and value_dtype.kind == "f"
+            and not np.isfinite(value).all()
+        ):
+            raise ValueError(
+                f"cannot convert non-finite float values to integer dtype "
+                f"{self.array.dtype}; assign to a floating point variable instead"
+            )
         try:
             array[key] = value
         except ValueError as exc:

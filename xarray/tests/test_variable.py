@@ -2382,6 +2382,42 @@ class TestVariable(VariableSubclassobjects):
         expected = Variable(["x", "y"], [[2, 3], [3, 4], [4, 5]])
         assert_identical(v, expected)
 
+    @pytest.mark.parametrize("dtype", ["i8", "u8"])
+    @pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+    def test_setitem_non_finite_float_into_int(self, dtype: str, bad: float) -> None:
+        # GH4612: numpy raises for a Python scalar but silently casts a 0-d
+        # float array, so raise explicitly instead of writing garbage
+        def assert_rejected(v: Variable, key: Any, value: Any) -> None:
+            original = v.values.copy()
+            with pytest.raises(ValueError, match="cannot convert non-finite float"):
+                v[key] = value
+            assert_array_equal(v.values, original)
+
+        assert_rejected(Variable(["x"], np.array([0, 1], dtype=dtype)), 0, bad)
+        assert_rejected(
+            Variable(["x"], np.array([0, 1], dtype=dtype)), 0, np.array(bad)
+        )
+        assert_rejected(
+            Variable(["x"], np.array([0, 1, 2], dtype=dtype)),
+            [0, 1],
+            np.array([1.0, bad]),
+        )
+        assert_rejected(
+            Variable(["x"], np.array([0, 1, 2], dtype=dtype)),
+            dict(x=Variable(["a"], [0, 1])),
+            np.array([1.0, bad]),
+        )
+
+        # finite floats are still cast like numpy does, and float targets are unaffected
+        v = Variable(["x"], np.array([0, 1], dtype=dtype))
+        v[0] = 2.0
+        v[1] = np.array(3.0)
+        assert_array_equal(v.values, np.array([2, 3], dtype=dtype))
+
+        v = Variable(["x"], np.zeros(2))
+        v[0] = bad
+        np.testing.assert_array_equal(v.values, [bad, 0.0])
+
     def test_coarsen(self):
         v = self.cls(["x"], [0, 1, 2, 3, 4])
         actual = v.coarsen({"x": 2}, boundary="pad", func="mean")
