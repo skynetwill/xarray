@@ -125,6 +125,12 @@ Deprecations
 
 Bug Fixes
 ~~~~~~~~~
+- Assigning non-finite floats (``NaN`` or ``inf``) to an integer-dtyped
+  :py:class:`Variable` or :py:class:`DataArray` with ``__setitem__`` now raises
+  ``ValueError`` instead of silently writing the integer cast of the value (e.g.
+  ``9223372036854775808``), matching what NumPy does for scalar assignment
+  (:issue:`4612`).
+  By `skynetwill <https://github.com/skynetwill>`_.
 - Defer NetCDF3 integer narrowing checks until data is written for both chunked
   and in-memory arrays, and avoid computing narrower integer arrays with
   time-like units while preparing the write (:issue:`10826`, :pull:`11669`).
