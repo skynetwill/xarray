@@ -125,6 +125,11 @@ Deprecations
 
 Bug Fixes
 ~~~~~~~~~
+- Time ``units`` prescribed via ``encoding`` are now normalized the same way for
+  chunked (e.g. dask) and in-memory datetime arrays, so the ``units`` attribute
+  written to the file no longer depends on whether the values are lazily loaded
+  (:issue:`9268`).
+  By `skynetwill <https://github.com/skynetwill>`_.
 - Defer NetCDF3 integer narrowing checks until data is written for both chunked
   and in-memory arrays, and avoid computing narrower integer arrays with
   time-like units while preparing the write (:issue:`10826`, :pull:`11669`).
